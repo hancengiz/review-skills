@@ -40,30 +40,41 @@ explicit"; they prove the codebase knows the pattern.
 ## Steps
 
 1. **Scope and freeze.** `git status --short --branch`; record `HEAD` and the
-   origin. Split the codebase into 2–3 audit slices by ownership (for example:
-   core domain and execution; infrastructure and background jobs; clients).
+   origin. Excerpts and line pins are checked against `HEAD`, so if the tree
+   is dirty, say so and read changed files with `git show HEAD:<file>`.
+   Split the codebase into 2–3 audit slices by ownership (for example: core
+   domain and execution; infrastructure and background jobs; clients).
 2. **Audit.** Run one read-only subagent per slice with the brief in
    [references/audit-brief.md](references/audit-brief.md). Each returns at most
    six candidates with `file:line` evidence and the already-explicit list.
    Without subagents, walk the slices yourself with the same brief.
-3. **Verify and rank.** Spot-check every top candidate's encoding and at least
-   one scatter site yourself. Rank by payoff: duplicated guards removed,
-   illegal states made unrepresentable, recovery simplified, bugs surfaced.
-   A machine two slices found independently ranks first. Keep six at most.
-4. **Choose the renderer.** Archify when `node <archify>/bin/archify.mjs doctor`
-   reports ready (look for an `archify` skill directory of the current agent,
-   such as `~/.agents/skills/archify`). Otherwise ask once whether to install
-   it with the user's consent:
-   `npx -y skills@latest add https://archify.si --skill archify --agent <agent> --global --copy --yes`
-   or to use Mermaid. `--mermaid` in the arguments skips the question.
-5. **Build the report.** Follow [references/archify-report.md](references/archify-report.md)
-   or [references/mermaid-report.md](references/mermaid-report.md). One
-   overview plus one page per machine, each with the five sections below.
-6. **Show and file.** Serve the output folder on a loopback port
-   (`python3 -m http.server --bind 127.0.0.1 <port>`) and link the index, or
-   open the HTML directly. When asked to commit, put the pages and their
-   sources under a reviews folder such as `docs/reviews/<slug>/` with a README
-   that states the revision audited and that nothing is implemented.
+3. **Verify and count.** Spot-check every top candidate's encoding and at least
+   one scatter site yourself. Recount each machine's status writers and
+   re-derived predicates with `rg` (for example
+   `rg -n "status\s*=\s*'running'" src`) and keep the commands for the scope
+   line. An agent's count is a lead, not a number to publish.
+4. **Rank.** By payoff: duplicated guards removed, illegal states made
+   unrepresentable, recovery simplified, bugs surfaced. A machine whose writers
+   or readers span slices (server and client, application code and SQL) ranks
+   first: that is where the scatter costs most. Keep six at most.
+5. **Choose the renderer.** Look for Archify where the skills CLI installs it:
+   `ls -d {.claude,.agents}/skills/archify ~/.claude/skills/archify ~/.agents/skills/archify ~/.cursor/skills/archify ~/.copilot/skills/archify ~/.config/opencode/skills/archify 2>/dev/null`.
+   Use it when `node <archify>/bin/archify.mjs doctor` reports ready.
+   Otherwise ask once whether to install it, and run this only on a yes:
+   `npx -y skills@1.10.0 add https://archify.si --skill archify --agent <agent> --global --copy --yes`
+   (1.10.0 is the first release that installs Archify's archive-type entry).
+   On a no, use Mermaid. `--mermaid` in the arguments skips the question. When
+   no one can answer (a headless or scheduled run), use Mermaid.
+6. **Build the report** in a scratch folder outside the repository. Follow
+   [references/archify-report.md](references/archify-report.md) or
+   [references/mermaid-report.md](references/mermaid-report.md). One overview
+   plus one page per machine, each with the six sections below.
+7. **Show and file.** Serve the output folder on a loopback port in the
+   background (`python3 -m http.server --bind 127.0.0.1 <port>`) and link the
+   index, or open the files directly. Only when asked to commit, copy the
+   pages and their sources to a reviews folder such as `docs/reviews/<slug>/`
+   with a README that states the revision audited and that nothing is
+   implemented.
 
 ## Page sections, in order
 
@@ -73,18 +84,27 @@ explicit"; they prove the codebase knows the pattern.
    names; transitions labelled with the writer that performs them.
 3. **What does the explicit machine look like?** After diagram: named states
    carrying their data, events as transition labels, failures returning.
-4. **What it buys** and **Files that change**: facts list and a three-column
-   table (file, today, after).
-5. **Code: before and after**: a real excerpt pinned to the revision, then the
-   proposed union, events, `apply(state, event)` and the one store or reader
-   change it implies. Sketches, not drop-in code; say so.
+4. **What it buys**: facts list: deleted, unrepresentable, observability,
+   migration, risk.
+5. **Files that change**: three-column table (file, today, after), including
+   the migration.
+6. **Code: before and after**: a real excerpt pinned to the revision, then the
+   proposed state and event types, `apply(state, event)`, the one store or
+   reader change it implies, and the data migration: a query that counts the
+   existing rows the new machine forbids, then the backfill and constraint
+   that close them. Sketches, not drop-in code; say so.
+
+Write the sketches in the repository's language. The templates show
+TypeScript; elsewhere use the idiom that makes the compiler check every case:
+Python `match` over frozen dataclasses, a Go sealed interface with a type
+switch, Kotlin or Java sealed types, a Rust `enum` with `match`.
 
 Fewer words, big visuals: a diagram replaces the paragraph that would describe
-it. Counts come from reading; say so in scope.
+it. Say in scope which counts come from `rg` and which from reading.
 
 ## References
 
 - [references/audit-brief.md](references/audit-brief.md): the subagent prompt and slice guidance.
-- [references/archify-report.md](references/archify-report.md): lifecycle JSON conventions, explainer skeleton, finalize commands, repair rules.
+- [references/archify-report.md](references/archify-report.md): lifecycle JSON conventions, page templates, finalize commands, repair rules.
 - [references/mermaid-report.md](references/mermaid-report.md): the same report as Markdown with `stateDiagram-v2`.
-- [assets/](assets/): explainer and lifecycle templates to copy.
+- [assets/](assets/): overview, machine page and lifecycle templates to copy.

@@ -1,0 +1,235 @@
+{
+  "schema_version": 3,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "Job lifecycle today: status × lock, heartbeat, finish",
+    "output": "jobs-before.html",
+    "quality_profile": "showcase",
+    "locale": "en",
+    "repository": {
+      "url": "https://example.invalid/eval-jobs.git",
+      "revision": "e8bada5da1d6d2af06631a27e739e77200c39441",
+      "link_mode": "local-only"
+    }
+  },
+  "mainPath": [
+    "queued",
+    "claimed",
+    "running",
+    "done"
+  ],
+  "states": [
+    {
+      "id": "queued",
+      "type": "start",
+      "label": "queued",
+      "sublabel": "locked_by null",
+      "sources": [
+        {
+          "path": "migrations/001_jobs.sql",
+          "line": 5,
+          "end_line": 11,
+          "label": "status and its nullable columns"
+        }
+      ]
+    },
+    {
+      "id": "claimed",
+      "type": "active",
+      "label": "“claimed”",
+      "sublabel": "queued ∧ locked_by set",
+      "tag": "implicit",
+      "sources": [
+        {
+          "path": "src/jobs/claim.ts",
+          "line": 5,
+          "end_line": 17,
+          "label": "claimNext sets locked_by"
+        }
+      ]
+    },
+    {
+      "id": "running",
+      "type": "active",
+      "label": "running",
+      "sublabel": "locked_by set",
+      "sources": [
+        {
+          "path": "src/jobs/worker.ts",
+          "line": 3,
+          "end_line": 8,
+          "label": "start"
+        }
+      ]
+    },
+    {
+      "id": "done",
+      "type": "success",
+      "label": "done",
+      "sublabel": "finished_at set",
+      "sources": [
+        {
+          "path": "src/jobs/worker.ts",
+          "line": 16,
+          "end_line": 21,
+          "label": "complete: no owner check"
+        }
+      ]
+    },
+    {
+      "id": "stalled",
+      "type": "waiting",
+      "label": "“stalled”",
+      "sublabel": "running ∧ old heartbeat",
+      "tag": "implicit",
+      "sources": [
+        {
+          "path": "src/jobs/reaper.ts",
+          "line": 16,
+          "end_line": 17,
+          "label": "reaper"
+        },
+        {
+          "path": "src/api/jobs.ts",
+          "line": 10,
+          "end_line": 12,
+          "label": "API phaseOf"
+        },
+        {
+          "path": "src/dashboard/stats.ts",
+          "line": 8,
+          "end_line": 9,
+          "label": "dashboard"
+        }
+      ]
+    },
+    {
+      "id": "failed",
+      "type": "failure",
+      "label": "failed",
+      "sublabel": "finished_at, last_error",
+      "sources": [
+        {
+          "path": "src/jobs/worker.ts",
+          "line": 23,
+          "end_line": 29,
+          "label": "fail"
+        }
+      ]
+    },
+    {
+      "id": "requeued",
+      "type": "failure",
+      "label": "queued, finished",
+      "sublabel": "finished_at left set",
+      "tag": "representable",
+      "sources": [
+        {
+          "path": "src/api/jobs.ts",
+          "line": 18,
+          "end_line": 22,
+          "label": "retryJob keeps finished_at"
+        },
+        {
+          "path": "src/dashboard/stats.ts",
+          "line": 10,
+          "end_line": 10,
+          "label": "counted as finished"
+        }
+      ]
+    },
+    {
+      "id": "abandoned",
+      "type": "failure",
+      "label": "claimed, orphaned",
+      "sublabel": "never swept",
+      "tag": "representable",
+      "sources": [
+        {
+          "path": "src/jobs/reaper.ts",
+          "line": 16,
+          "end_line": 16,
+          "label": "sweep matches running only"
+        }
+      ]
+    }
+  ],
+  "transitions": [
+    {
+      "from": "queued",
+      "to": "claimed",
+      "label": "claimNext"
+    },
+    {
+      "from": "claimed",
+      "to": "running",
+      "label": "start"
+    },
+    {
+      "from": "running",
+      "to": "done",
+      "label": "complete",
+      "note": "no owner check",
+      "variant": "security"
+    },
+    {
+      "from": "running",
+      "to": "running",
+      "label": "heartbeat"
+    },
+    {
+      "from": "running",
+      "to": "failed",
+      "label": "fail"
+    },
+    {
+      "from": "running",
+      "to": "stalled",
+      "label": "beats stop",
+      "variant": "dashed"
+    },
+    {
+      "from": "stalled",
+      "to": "queued",
+      "label": "sweep CASE",
+      "variant": "dashed"
+    },
+    {
+      "from": "stalled",
+      "to": "failed",
+      "label": "sweep CASE",
+      "variant": "dashed"
+    },
+    {
+      "from": "failed",
+      "to": "requeued",
+      "label": "retryJob",
+      "variant": "security"
+    },
+    {
+      "from": "claimed",
+      "to": "abandoned",
+      "label": "worker dies",
+      "variant": "security"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Where the state lives",
+      "items": [
+        "jobs.status + locked_by, heartbeat_at, finished_at",
+        "7 writers in 4 files, no CHECK",
+        "a late complete() clears the next owner's lock"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Re-derived elsewhere",
+      "items": [
+        "stalled: reaper, API, dashboard",
+        "claimed: 5 tests in 4 files"
+      ]
+    }
+  ]
+}

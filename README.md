@@ -29,22 +29,37 @@ repository first.
 
 Planned: `code-review`, `architecture-review`. Contributions welcome; keep each
 skill self-contained under `skills/<name>/` with a `SKILL.md` under 200 lines
-and longer material in `references/`.
+and longer material in `references/`, and add a fixture with the findings it
+must produce under `evals/<name>/`.
 
 ## Rendering
 
 Reports render with [Archify](https://archify.si) (interactive standalone
 HTML) when it is installed. Without it, the skill asks once whether to install
 Archify or to fall back to Mermaid diagrams in Markdown; pass `--mermaid` to
-skip the question.
+skip the question. Runs with no one to ask use Mermaid.
 
-## Example
+## How it is reported
 
-A run of `implicit-state-machines` on a TypeScript monorepo found six
-lifecycles, among them a connection admission stored as one status column
-crossed with eleven nullable columns, with "routable" recomputed in nine
-places. The page for it shows the column patterns as states, the proposed
-typed union, and the single `transition()` write path.
+One overview page ranks the machines, then each machine gets a page with the
+same six panels: the answer with its counts, the state as it is encoded today,
+the explicit machine, what it buys, the files that change, and the code
+before and after with the migration. This is the job lifecycle page from a
+run on the [job-queue fixture](evals/implicit-state-machines/README.md),
+rendered with Archify:
+
+<a href="examples/implicit-state-machines/archify/jobs.png"><img src="examples/implicit-state-machines/archify/jobs.png" width="720" alt="Archify page for the job lifecycle: the answer with its counts, a before diagram of status crossed with lock, heartbeat and finish columns, an after diagram with typed states, what it buys, files that change, and code before and after"></a>
+
+Every quoted line is pinned to the audited commit, and the diagrams open in
+an interactive viewer. The
+[Archify sources](examples/implicit-state-machines/archify/README.md) for this
+page are in the repository, and
+[the same report in Mermaid](examples/implicit-state-machines/README.md) shows
+the Markdown fallback.
+
+On a real TypeScript monorepo the skill found six lifecycles, among them a
+connection lifecycle stored as one status column crossed with eleven nullable
+columns, with one derived predicate recomputed in nine places.
 
 ## License
 

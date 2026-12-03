@@ -6,7 +6,9 @@ tuned to return evidence, not opinions.
 
 ## Slices
 
-Split by ownership so no two agents read the same files. A typical split:
+Split by ownership so no two agents start from the same files. Agents will
+follow a lifecycle across the boundary, and should: a machine reported from
+both sides is the one that spans slices. A typical split:
 
 | Slice | Scope |
 |---|---|
@@ -35,6 +37,8 @@ drive concrete improvements (bugs removed, duplicated guards deleted, recovery
 simplified, observability).
 
 Your scope: [SLICE]. The schema is under [SCHEMA PATH]. Docs: [DOCS].
+Cite lines as they are at [HEAD SHA]. [Only if the tree is dirty: these files
+have uncommitted changes; read them with `git show HEAD:<file>`: FILES.]
 
 Also note, briefly, lifecycles that are ALREADY explicit and well-modelled
 (so I don't propose them) — anything with a transition table or
@@ -47,6 +51,8 @@ concrete and terse:
 - where transitions happen (3-6 file:line sites showing the scatter)
 - evidence of pain: duplicated guards, representable illegal states,
   repair/reconcile code, comments describing races, tests for odd combos (file:line)
+- data at rest: the table and the column combinations the explicit machine
+  would forbid, and any CHECK constraint that already exists (file:line)
 - proposed explicit machine: states + events list (short)
 - concrete improvement it buys
 - confidence (high/med/low) and what you did not verify
@@ -58,7 +64,11 @@ is a guess.
 
 - Spot-check: open the schema lines and one scatter site per top candidate.
   An agent's confident `file:line` can be off by a few lines; fix it.
-- Merge duplicates across slices; a machine found twice ranks first.
+- Recount writers and re-derived predicates with `rg`; publish those counts,
+  not the agents'.
+- Merge duplicates: when two slices report the same machine from different
+  ends (a server writer and a client mirror, application code and a SQL
+  job), make it one entry. A machine that spans slices ranks first.
 - Keep the "already explicit" lists; they go into the overview as proof the
   codebase knows the pattern.
 - Note what no agent verified, for the scope line.

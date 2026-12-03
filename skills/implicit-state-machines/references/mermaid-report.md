@@ -76,3 +76,27 @@ sketch would not type-check.
 End with the migration in a `sql` fence titled `(proposed migration)`: the
 count of rows in forbidden combinations first, then the backfill, then the
 constraint.
+
+## Spec mode
+
+Same files; sections from [spec-review.md](spec-review.md). In the before
+diagram, label states with the spec's encoding, transitions with the story
+or section, and unspecified transitions with `? <event>`:
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    draft --> submitted : story 1
+    submitted --> approved : story 3
+    approved --> awaiting_finance : story 4
+    approved --> payment_sent : story 5
+    payment_sent --> paid : story 6
+    payment_sent --> nowhere : ? payment.failed
+    state "“awaiting finance” · approved ∧ amount > 1k ∧ no review" as awaiting_finance
+    state "“payment sent” · unspecified, no field" as payment_sent
+    state "no target state" as nowhere
+```
+
+Put the grid under it as a Markdown table with ? cells in bold. The after
+diagram uses the patch's state names and event names. The patch goes in a
+fence titled `<spec file> (proposed)`.

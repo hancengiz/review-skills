@@ -25,12 +25,13 @@ repository first.
 
 | Skill | Ask for | Output |
 |---|---|---|
-| [implicit-state-machines](skills/implicit-state-machines/SKILL.md) | "find implicit state machines", "lifecycle audit", "status column sprawl" | Ranked machines; per machine a before/after state diagram, what it buys, files that change, and a code sketch of the explicit reducer |
+| [implicit-state-machines](skills/implicit-state-machines/SKILL.md) | Code: "find implicit state machines", "lifecycle audit", "status column sprawl". Spec: "review this spec or plan for state gaps before we build" | Ranked machines; per machine a before/after state diagram, then for code what it buys, the files that change and a code sketch of the explicit reducer, or for a spec the unspecified state and event pairs, questions for the spec owner and a spec patch with acceptance criteria |
 
 Planned: `code-review`, `architecture-review`. Contributions welcome; keep each
 skill self-contained under `skills/<name>/` with a `SKILL.md` under 200 lines
 and longer material in `references/`, and add a fixture with the findings it
-must produce under `evals/<name>/`.
+must produce under `evals/<name>/` (spec mode has its own, in
+[evals/implicit-state-machines-spec](evals/implicit-state-machines-spec/README.md)).
 
 ## Rendering
 
@@ -51,7 +52,9 @@ rendered with Archify:
 <a href="examples/implicit-state-machines/archify/jobs.png"><img src="examples/implicit-state-machines/archify/jobs.png" width="720" alt="Archify page for the job lifecycle: the answer with its counts, a before diagram of status crossed with lock, heartbeat and finish columns, an after diagram with typed states, what it buys, files that change, and code before and after"></a>
 
 Every quoted line is pinned to the audited commit, and the diagrams open in
-an interactive viewer. The
+an interactive viewer. In spec mode the page shows how the spec implies the
+state, a grid of unspecified state and event pairs, the questions for the
+spec owner, the explicit lifecycle and the spec patch. The
 [Archify sources](examples/implicit-state-machines/archify/README.md) for this
 page are in the repository, and
 [the same report in Mermaid](examples/implicit-state-machines/README.md) shows

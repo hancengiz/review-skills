@@ -114,3 +114,33 @@ Copy the HTML into a clean folder with an `index.html` that links every page,
 serve it on a loopback port, and screenshot one page with Playwright when it
 is available before claiming it renders. Report gates honestly: lifecycle
 finalize includes a browser check; explainer finalize does not.
+
+## Spec mode
+
+Same files and commands; the pages follow the sections in
+[spec-review.md](spec-review.md).
+
+- Before lifecycle: `label` is the implied state, `sublabel` how the spec
+  encodes it (`approved ∧ amount > 1k`, `prose only`), `tag` one of
+  `implicit` / `unspecified` / `synonym` / `representable`. Transition labels
+  cite the story or section (`story 4`, `§Payments`). A ? transition is
+  `dashed` with label `? <event>`; a combination no rule forbids uses
+  `variant: "security"`. Title it as a prediction: "<Entity> as the spec
+  implies it". When the spec is committed, give the states `sources` on the
+  spec's lines and set `meta.repository` as in code mode; otherwise leave
+  both out.
+- Cards: before = "Where the spec says it" and "Unspecified"; after = "One
+  lifecycle" and "Questions settled".
+- Grid: a Markdown table. Write `–` in a cell that is not meaningful, because
+  Archify rejects empty cells. End each ? cell with `{caution:?}`, which
+  renders as an amber mark the reader can scan for. Leave ✓ and ✗ cells
+  plain: a `{good:✗}` badge draws a green check beside the cross. The grid
+  scrolls sideways on a phone; that is acceptable for this one table.
+- Citations: a spec that is committed and unchanged since `HEAD`
+  (`git diff --quiet HEAD -- <spec>`) is quoted with `@source … path=<spec>
+  lines=a:b` and `@code source=<id> language=markdown`, as for code. A draft,
+  a spec with uncommitted edits, or one outside a repository is quoted in a
+  plain fence titled `<file>#<heading>`: Archify only pins committed bytes.
+- The patch goes in a `markdown` fence with `title="<spec file> (proposed)"`.
+- Overview table, three columns: entity and its writers; ? cells and the top
+  question; risk if left as is.

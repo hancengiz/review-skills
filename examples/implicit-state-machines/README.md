@@ -29,17 +29,10 @@ bugs from reading · no tests or UI in the fixture.
 |---|---|---|---|---|---|
 | [Job lifecycle](jobs.md) | `src/jobs` | 7 writers in 4 files; stalled ×3, claimed ×5 | `queued ∧ finished_at set`; claimed forever | High: 3 bugs surfaced | Medium: backfill and a lease column |
 
-```mermaid
-xychart-beta horizontal
-    title "Scatter per machine"
-    x-axis ["Job lifecycle", "Invite lifecycle"]
-    y-axis "Sites" 0 --> 8
-    bar [7, 1]
-    bar [8, 0]
-```
-
-First bar: status writers. Second: re-derived predicates (stalled ×3,
-claimed ×5).
+| Lifecycle | Status writers | Re-derived predicates |
+|---|---|---|
+| Job | 7 | 8 (stalled ×3, claimed ×5) |
+| Invite | 1 | 0 |
 
 ## From columns to a reducer
 

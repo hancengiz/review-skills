@@ -61,16 +61,31 @@ Does not:
 
 ## Last run
 
-2026-12-03, Claude Code, one subagent with the spec-review brief unchanged.
-This covered the audit stage only; the patch stage (questions marked
-proposed, closed-world sentence, criteria) was not run.
+2026-12-03, Claude Code. A fresh agent ran the whole skill with the request
+"review specs/rental-bookings.md for implicit state machines --spec
+--mermaid", reading only the skill and the fixture, never this checklist.
+It took about 13 minutes and wrote an overview and two lifecycle pages:
+Booking, and the deposit as its own lifecycle. **It passed every item.**
 
-- **Passed** every "Finds" item, the grid rules, and the item maintenance
-  lifecycle listed as explicit. It marked `active` × cancel as an implied ✗
-  from "before pickup".
-- Beyond the list, it found an item possession state the spec implies but
-  never stores, repair or retire while an item is out with a customer,
-  `status` and the timestamps as two sources of truth, and "mark it returned"
-  reading as the item rather than the booking.
-- It returned 25 questions; grouping them into a few is the main agent's
-  step 6.
+- **Finds:** all eight, with the grids cited to the right story lines; the
+  two quoted spec excerpts match the committed file byte for byte.
+- **Produces:** 14 unspecified cells (9 Booking, 5 deposit; recounted), nine
+  questions each marked `(proposed, Qn)` with the cells it settles, the
+  closed-world sentence, webhook rules on event id and the current capture
+  or refund id, and acceptance criteria for every ✗ cell, every resolved ?
+  cell, and repeated and late events, including a late
+  `deposit.refund_failed` during a retried refund. It applied the same
+  repeat and late rules to the nightly job and to item withdrawals.
+- **Already explicit:** item maintenance, with "confirm requires an
+  `available` item" carried into the confirm guard.
+- **Does not:** the spec is untouched; every guard is stated in the spec or
+  marked proposed. One unmarked choice: "a webhook that matches no row is
+  acknowledged to the provider", which is closer to implementation than the
+  patch rules allow.
+- **Skill gap it exposed:** its overview chart put two bar series in one
+  Mermaid `xychart`, which Mermaid draws over each other with no legend.
+  The Mermaid reference now says to chart one series per chart or use a
+  table.
+
+All five Mermaid diagrams render with Mermaid 11.4.1. Before this run, an
+earlier run of the audit stage alone also passed.

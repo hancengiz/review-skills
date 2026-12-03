@@ -27,9 +27,9 @@ A job's phase is `jobs.status` crossed with `locked_by`, `heartbeat_at` and `fin
 
 @facts id=jobs-facts
 | Deleted | 3 stall checks, 5 claimed tests and the reaper's CASE |
-| Unrepresentable | `queued` with `finished_at` set; a claim with no lease; a job completed by a worker that lost it |
+| Unrepresentable | `queued` or `running` with `finished_at` set; an owner without a lease, or a lease without an owner; a job completed by a worker that lost it |
 | Observability | `claimed` is a status, and lease expiry is an event the reaper logs |
-| Migration | One new column, four backfill updates, three CHECKs; run the count query first |
+| Migration | One new column, four backfill updates, four CHECKs; run the count query first |
 | Risk | Medium: every writer moves to `transition()` |
 
 ## Files that change {#jobs-files}
@@ -40,10 +40,10 @@ A job's phase is `jobs.status` crossed with `locked_by`, `heartbeat_at` and `fin
 | `src/jobs/job-store.ts` (new) | Nothing | `transition(id, event)`, the only status writer |
 | `src/jobs/claim.ts` | Sets `locked_by` on a queued row | Sends `claim` |
 | `src/jobs/worker.ts` | Four updates with their own guards | Sends `start`, `heartbeat`, `complete`, `fail` |
-| `src/jobs/reaper.ts` | SQL CASE over `heartbeat_at`, running rows only | Sends `leaseExpired` for claimed and running rows |
+| `src/jobs/reaper.ts` | SQL CASE over `heartbeat_at`, running rows only | Sends `leaseExpired` for claimed and running rows; skips a renewed lease |
 | `src/api/jobs.ts` | `phaseOf()` re-derives claimed and stalled | Reads `status`; `retryJob()` sends `retry` |
 | `src/dashboard/stats.ts` | Filters on column patterns | Groups by `status` |
-| `migrations/003_job_states.sql` (new) | No CHECK on `jobs` | `lease_until`, backfill, three CHECKs |
+| `migrations/003_job_states.sql` (new) | No CHECK on `jobs` | `lease_until`, backfill, four CHECKs |
 
 ## Code: before and after {#jobs-code}
 
@@ -78,12 +78,13 @@ export function apply(s: Job, e: JobEvent): Job {
     case "claimed":
       if (e.type === "start" && e.worker === s.worker)
         return { kind: "running", attempts: s.attempts + 1, worker: s.worker, leaseUntil: e.leaseUntil };
-      if (e.type === "leaseExpired") return { kind: "queued", attempts: s.attempts };
+      // Check the lease as locked: the job may have started since the reaper looked.
+      if (e.type === "leaseExpired" && e.at >= s.leaseUntil) return { kind: "queued", attempts: s.attempts };
       break;
     case "running":
       if (e.type === "heartbeat" && e.worker === s.worker) return { ...s, leaseUntil: e.leaseUntil };
       if (e.type === "complete" && e.worker === s.worker) return { kind: "done", attempts: s.attempts, finishedAt: e.at };
-      // …fail, and leaseExpired to queued or failed by attempts
+      // …fail, and leaseExpired (only when e.at >= s.leaseUntil) to queued or failed by attempts
       break;
     case "failed":
       if (e.type === "retry") return { kind: "queued", attempts: s.attempts };
@@ -106,15 +107,26 @@ export async function transition(id: number, e: JobEvent): Promise<Job> {
 ```sql title="migrations/003_job_states.sql (proposed)"
 -- 1. How many rows does the new machine forbid today?
 SELECT
-  count(*) FILTER (WHERE status = 'queued' AND finished_at IS NOT NULL) AS requeued_but_finished,
-  count(*) FILTER (WHERE status = 'queued' AND locked_by IS NOT NULL)   AS claimed
+  count(*) FILTER (WHERE status IN ('queued', 'running') AND finished_at IS NOT NULL) AS retried_but_finished,
+  count(*) FILTER (WHERE status = 'queued' AND locked_by IS NOT NULL)                AS claimed
 FROM jobs;
--- 2. Backfill, 3. then close the door.
+
+-- 2. Backfill: name the implicit state, clear what retries left behind.
+--    A retried job keeps finished_at through claimNext() and start(), so clear running rows too.
 ALTER TABLE jobs ADD COLUMN lease_until timestamptz;
-UPDATE jobs SET finished_at = NULL, last_error = NULL WHERE status = 'queued';
+UPDATE jobs SET finished_at = NULL, last_error = NULL
+ WHERE status IN ('queued', 'running');
 UPDATE jobs SET status = 'claimed', lease_until = locked_at + interval '5 minutes'
  WHERE status = 'queued' AND locked_by IS NOT NULL;
+UPDATE jobs SET lease_until = heartbeat_at + interval '5 minutes'
+ WHERE status = 'running';
+UPDATE jobs SET locked_by = NULL, locked_at = NULL
+ WHERE status IN ('done', 'failed');
+
+-- 3. Close the door: owner, lease and finish time each match the states on their own.
 ALTER TABLE jobs
-  ADD CONSTRAINT jobs_lease  CHECK ((status IN ('claimed', 'running')) = (locked_by IS NOT NULL)),
+  ADD CONSTRAINT jobs_status CHECK (status IN ('queued', 'claimed', 'running', 'done', 'failed')),
+  ADD CONSTRAINT jobs_owner  CHECK ((status IN ('claimed', 'running')) = (locked_by IS NOT NULL)),
+  ADD CONSTRAINT jobs_lease  CHECK ((status IN ('claimed', 'running')) = (lease_until IS NOT NULL)),
   ADD CONSTRAINT jobs_finish CHECK ((status IN ('done', 'failed')) = (finished_at IS NOT NULL));
 ```

@@ -74,7 +74,9 @@ explicit"; they prove the codebase knows the pattern.
    one scatter site yourself. Recount each machine's status writers and
    re-derived predicates with `rg` (for example
    `rg -n "status\s*=\s*'running'" src`) and keep the commands for the scope
-   line. An agent's count is a lead, not a number to publish.
+   line. On a dirty tree, count the code the excerpts cite: run the same `rg`
+   over a `HEAD` export (`git archive HEAD | tar -x -C <scratch>/head`). An
+   agent's count is a lead, not a number to publish.
 4. **Rank.** By payoff: duplicated guards removed, illegal states made
    unrepresentable, recovery simplified, bugs surfaced. A machine whose writers
    or readers span slices (server and client, application code and SQL) ranks

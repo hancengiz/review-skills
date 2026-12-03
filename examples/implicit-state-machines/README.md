@@ -45,7 +45,7 @@ claimed ×5).
 
 1. Add `Job`, `JobEvent` and `apply()` in `src/jobs/job.ts`; nothing calls them yet.
 2. Route every writer through `transition(id, event)` in `src/jobs/job-store.ts`.
-3. Run the count query, backfill, then add the three CHECKs.
+3. Run the count query, backfill, then add the four CHECKs.
 4. Point `phaseOf()` and the dashboard at `status`.
 5. Delete the copied guards and the reaper's `CASE`.
 

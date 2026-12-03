@@ -64,8 +64,8 @@ is a guess.
 
 - Spot-check: open the schema lines and one scatter site per top candidate.
   An agent's confident `file:line` can be off by a few lines; fix it.
-- Recount writers and re-derived predicates with `rg`; publish those counts,
-  not the agents'.
+- Recount writers and re-derived predicates with `rg`, over a `HEAD` export
+  when the tree is dirty; publish those counts, not the agents'.
 - Merge duplicates: when two slices report the same machine from different
   ends (a server writer and a client mirror, application code and a SQL
   job), make it one entry. A machine that spans slices ranks first.

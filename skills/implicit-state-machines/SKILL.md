@@ -1,7 +1,7 @@
 ---
 name: implicit-state-machines
-description: Audit a codebase for implicit state machines (lifecycles encoded in nullable columns, boolean flags and scattered status guards) and report the ones worth making explicit as a visual before/after review with code sketches. Use when asked to find hidden or implicit state machines, lifecycle smells, status-column sprawl, or where a reducer or transition table would remove duplicated guards. Renders with Archify when it is installed, otherwise with Mermaid in Markdown.
-argument-hint: "[scope: packages or paths] [--mermaid]"
+description: Find implicit state machines in a codebase or in a specification. Code mode audits lifecycles encoded in nullable columns, boolean flags and scattered status guards, and reports the ones worth making explicit as a before/after review with code sketches. Spec mode reviews a spec, PRD, user stories or implementation plan before code exists, finds the lifecycles it implies but leaves undefined (where generated code would grow implicit state machines), and proposes a spec patch with explicit states, transitions, a closed-world rule and acceptance criteria. Use when asked to find hidden or implicit state machines, lifecycle smells, status-column sprawl or duplicated guards, or to review a spec or plan for state and lifecycle gaps before building. Renders with Archify when it is installed, otherwise with Mermaid in Markdown.
+argument-hint: "[scope: packages, paths, or spec/plan files] [--code | --spec] [--mermaid]"
 ---
 
 # Implicit state machines
@@ -9,17 +9,39 @@ argument-hint: "[scope: packages or paths] [--mermaid]"
 Find lifecycles whose states and transitions are real but not modelled in one
 place, then show, per machine, how it is encoded today and what the explicit
 version looks like. Output is a review the reader can act on: ranked table,
-before/after state diagrams, the files that change, a code sketch.
+before/after state diagrams, then either the files that change and a code
+sketch (code mode) or a spec patch and acceptance criteria (spec mode).
 
 ## When
 
 - "Find implicit state machines", "lifecycle audit", "where would a state
   machine help", "status column sprawl", "duplicated guards".
 - As preparation for a refactor that introduces a reducer or transition table.
+- "Review this spec / plan for states", "are the lifecycles in this PRD
+  clear", "check the plan before we generate code".
 
-Not for designing a new machine from requirements.
+Not for designing a new machine from scratch with no document to review.
 
-## What counts as implicit
+## Mode
+
+Pick one before anything else; `--code` or `--spec` overrides.
+
+- **Spec mode** when the input is a document describing what to build: a spec,
+  PRD, user stories, implementation plan, ADR, OpenAPI or JSON Schema, Gherkin
+  features, or a data-model description. Also when the user says "spec",
+  "plan" or "before we build". Follow
+  [references/spec-review.md](references/spec-review.md) for what counts, the
+  steps and the page sections; then use steps 5–7 below to render and show.
+- **Code mode** when the input is a repository, packages or source paths, or
+  nothing is named and the user means the codebase. Use the rules below.
+- Both named (a plan plus the code it changes): spec mode on the document;
+  cite lifecycles the code already models as fixed constraints the patch must
+  match. Unclear: ask once.
+
+After code is generated from a reviewed spec, offer a code-mode run on the
+result; the spec cannot guarantee the implementation, the run checks it.
+
+## What counts as implicit (code mode)
 
 Flag a lifecycle when at least two hold:
 
@@ -37,7 +59,7 @@ discriminated-union reducer, a value object that validates its transitions,
 or CHECK constraints generated from the states. List those as "already
 explicit"; they prove the codebase knows the pattern.
 
-## Steps
+## Steps (code mode; 5–7 apply to both modes)
 
 1. **Scope and freeze.** `git status --short --branch`; record `HEAD` and the
    origin. Excerpts and line pins are checked against `HEAD`, so if the tree
@@ -68,15 +90,17 @@ explicit"; they prove the codebase knows the pattern.
 6. **Build the report** in a scratch folder outside the repository. Follow
    [references/archify-report.md](references/archify-report.md) or
    [references/mermaid-report.md](references/mermaid-report.md). One overview
-   plus one page per machine, each with the six sections below.
+   plus one page per machine, each with the six sections below (spec mode:
+   the sections in `spec-review.md`).
 7. **Show and file.** Serve the output folder on a loopback port in the
    background (`python3 -m http.server --bind 127.0.0.1 <port>`) and link the
    index, or open the files directly. Only when asked to commit, copy the
    pages and their sources to a reviews folder such as `docs/reviews/<slug>/`
    with a README that states the revision audited and that nothing is
-   implemented.
+   implemented. In spec mode, edit the spec itself only when the user asks to
+   apply the patch, and keep every unanswered `(proposed, Qn)` marker.
 
-## Page sections, in order
+## Page sections, in order (code mode)
 
 1. **Answer**: one paragraph with the numbers, up to four reasons, scope line.
 2. **How is the state encoded today?** Before diagram: states as column
@@ -105,6 +129,9 @@ it. Say in scope which counts come from `rg` and which from reading.
 ## References
 
 - [references/audit-brief.md](references/audit-brief.md): the subagent prompt and slice guidance.
+- [references/spec-review.md](references/spec-review.md): spec mode: signals, grid, questions, patch rules, page sections, subagent brief.
+- [references/spec-example.md](references/spec-example.md): a worked spec-mode input and output, for calibration.
 - [references/archify-report.md](references/archify-report.md): lifecycle JSON conventions, page templates, finalize commands, repair rules.
 - [references/mermaid-report.md](references/mermaid-report.md): the same report as Markdown with `stateDiagram-v2`.
-- [assets/](assets/): overview, machine page and lifecycle templates to copy.
+- [assets/](assets/): overview, machine page and lifecycle templates to copy; `spec-patch.md`
+  is the spec-mode patch template.

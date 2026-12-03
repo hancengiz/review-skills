@@ -58,8 +58,10 @@ rather than in the state label.
 ## Overview
 
 Ranked Markdown table (machine, owner, scatter today, representable illegal
-state, payoff, risk); an `xychart-beta` bar chart of scattered writers versus
-re-derived predicates when the renderer supports it, otherwise a table; the
+state, payoff, risk); scattered writers and re-derived predicates per machine
+as a table, or as one `xychart-beta` per series: Mermaid draws a second bar
+series over the first, from zero and with no legend, so two series in one
+chart read as one bar (Archify's charts do group and label them); the
 "from columns to a reducer" steps as a numbered list; already-explicit list;
 lower-payoff findings; a task list to decide.
 

@@ -4,7 +4,8 @@ The same report as [the Mermaid version](../README.md), as Archify sources:
 `overview.archify.md`, `jobs.archify.md` and the two lifecycle diagrams. They
 passed `finalize` with Archify 3.3.4 against the fixture at revision
 `e8bada5` (lifecycle with the real-browser check, explainers with `@code`
-verified). The rendered HTML, about 3 MB, is not committed.
+verified). The rendered HTML, about 3 MB, is not committed;
+[jobs.png](jobs.png) is a full-page capture of `jobs.html`.
 
 To render them, copy the fixture into a git repository with an HTTPS
 `origin`, which Archify's evidence check needs, then finalize from this folder:

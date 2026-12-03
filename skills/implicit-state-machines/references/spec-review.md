@@ -68,16 +68,30 @@ it under "already explicit" and do not patch it.
   record "we passed state X" (`finance_reviewed_at`, `is_verified`) are
   removed or kept as audit history only.
 - Every transition names its actor and guard. A conditional target ("Finance
-  review if amount > 1,000 EUR, else ReadyToPay") stays in one row.
+  review if amount > 1,000 EUR, else ReadyToPay") stays in one row. Carry
+  every condition the document states into the guard (who may act, on which
+  records). A guard it does not state is `–`, or a proposal marked
+  `(proposed, Qn)`: the reviewer never adds a restriction as fact.
 - The closed-world sentence is mandatory: a (state, event) pair the table does
   not list is refused with a named error, and nothing changes.
 - A marker that crosses states becomes its own small lifecycle (hold,
   archive), with a line naming the main-lifecycle events it blocks.
-- External and background events get an idempotency rule: an event for an
-  entity that is not in the expected state is ignored and logged.
+- External and background events get three rules. Checking the state alone
+  is not enough: when a retry re-enters a state, a late event from the first
+  attempt matches it again.
+  - Duplicates: an event whose id was already applied is ignored.
+  - Correlation: an event names the attempt or operation it belongs to, and
+    one for any attempt but the current one is ignored and logged.
+  - State: an event for an entity not in the expected state is ignored and
+    logged.
+
+  When the document does not say what the sender provides (an event id, an
+  attempt or operation id), mark these rules `(proposed, Qn)`.
 - Synonyms resolve to state names. The patch maps each prose word to a state,
   and the stories use the state names.
-- Acceptance criteria: one Given/When/Then per ✗ cell and per resolved ? cell.
+- Acceptance criteria: one Given/When/Then per ✗ cell and per resolved ? cell,
+  and for each external event one for a repeated event and one for a late
+  event from an earlier attempt.
 - Say nothing about implementation (reducer, table, library). The tables and
   the criteria are the contract; the builder chooses the design. Add an
   implementation note only when the user asks for one.

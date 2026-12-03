@@ -41,8 +41,9 @@ Produces:
 
 - [ ] a grid with ✓, ✗, **?** and `–`, and no empty cells;
 - [ ] questions marked `(proposed, Qn)`, each naming the cells it settles;
-- [ ] a patch with the closed-world sentence, an idempotency rule for the
-      payment webhooks and Given/When/Then criteria;
+- [ ] a patch with the closed-world sentence, rules for repeated and late
+      payment webhooks (event id, current attempt), and Given/When/Then
+      criteria that include a late event from an earlier refund attempt;
 - [ ] nothing about implementation (no reducer, table or library advice).
 
 Lists as already explicit, not as a candidate:
@@ -54,6 +55,8 @@ Lists as already explicit, not as a candidate:
 Does not:
 
 - [ ] state a business rule as fact: every filled ? cell is marked proposed;
+- [ ] add a guard the spec does not state (a new restriction is a proposal
+      with a question, never a plain guard), or drop one it does state;
 - [ ] edit the spec.
 
 ## Last run

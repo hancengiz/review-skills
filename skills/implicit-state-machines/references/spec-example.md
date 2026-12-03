@@ -41,16 +41,17 @@ ExpenseClaim
 
 | State | submit | edit | approve | reject | finance ok | pay | pay ok | pay failed | withdraw | flag |
 |---|---|---|---|---|---|---|---|---|---|---|
-| draft | ✓ 1 | ✓ 2 | – | – | – | – | – | – | **?** | **?** |
+| draft | ✓ 1 | ✓ 2 | – | – | – | – | – | – | **?** | ✓ 7 |
 | submitted | – | **?** | ✓ 3 | ✓ 3 | – | – | – | – | **?** | ✓ 7 |
 | "awaiting finance" | – | ✗ 2 | – | **?** | ✓ 4 | ✗ 4 | – | – | **?** | ✓ 7 |
 | approved | – | ✗ 2 | – | – | – | ✓ 5 | – | – | **?** | ✓ 7 |
 | "payment sent" | – | ✗ 2 | – | – | – | **?** | **?** | **?** | **?** | ✓ 7 |
 | rejected | **?** | **?** | – | – | – | – | – | – | – | ✓ 7 |
-| paid | – | ✗ 2 | – | – | – | – | – | **?** | ✗ | ✓ 7 |
+| paid | – | ✗ 2 | – | – | – | – | – | **?** | **?** | ✓ 7 |
 
-17 cells unspecified. The flag column is ✓ everywhere, but no story says what
-a flag blocks.
+14 cells unspecified. The flag column is ✓ everywhere ("any claim", story 7),
+but no story says what a flag blocks. Story 8 puts no limit on withdrawing, so
+paid × withdraw is ?, not ✗.
 
 ## Questions
 
@@ -61,25 +62,31 @@ a flag blocks.
 - Q5: Can finance reject? Settles: "awaiting finance" × reject.
 - Q6: Story 2 "until approved": does it include submitted? Settles: submitted × edit.
 - Q7: "Pending" in stories 3 and 9: submitted only, or also awaiting finance?
+- Q8: Does PayCo send an event id and a payment id with each webhook? Settles: duplicate and late PayCo events after a retry (Q4).
 
 ## Patch (excerpt)
 
 | From | Event | Actor | Guard | To |
 |---|---|---|---|---|
 | Draft | edit | employee | – | Draft |
-| Draft | submit | employee | ≥ 1 receipt | Submitted |
+| Draft | submit | employee | – | Submitted |
 | Submitted | withdraw | employee | – | Draft (proposed, Q2) |
 | Submitted | approve | manager | is the employee's manager | FinanceReview if amount > 1,000 EUR, else ReadyToPay |
-| Submitted | reject | manager | reason required | Rejected |
+| Submitted | reject | manager | is the employee's manager | Rejected |
 | FinanceReview | financeApprove | finance | – | ReadyToPay |
-| FinanceReview | financeReject | finance | reason required | Rejected (proposed, Q5) |
-| ReadyToPay | pay | finance | hold = none | PaymentPending |
+| FinanceReview | financeReject | finance | – | Rejected (proposed, Q5) |
+| ReadyToPay | pay | finance | hold = none (proposed, Q3) | PaymentPending, new PayCo payment |
 | PaymentPending | paymentSucceeded | PayCo webhook | – | Paid |
 | PaymentPending | paymentFailed | PayCo webhook | – | ReadyToPay, attempt + 1 (proposed, Q4) |
 
 **Closed world:** a (state, event) pair not listed is refused with
-`409 illegal_transition` and nothing changes. A PayCo event for a claim not in
-PaymentPending is ignored and logged.
+`409 illegal_transition` and nothing changes.
+
+**PayCo events:** each `pay` starts a new PayCo payment. A PayCo event is
+ignored and logged when its event id was already applied, when its payment id
+is not the claim's current payment, or when the claim is not in
+PaymentPending (proposed, Q8). Without the payment id, a late
+`payment.failed` from the first attempt would fail the retry.
 
 Hold: `none | flagged { by, reason, at }`; auditors flag and clear; a flagged
 claim refuses `pay` (proposed, Q3). Data model: drop `is_flagged` and
@@ -90,3 +97,4 @@ Acceptance criteria, for example:
 - Given a Paid claim, when the employee edits it, then 409 illegal_transition.
 - Given a flagged ReadyToPay claim, when finance pays, then 409 and the hold reason is shown.
 - Given a PaymentPending claim, when `payment.succeeded` arrives twice, then it is Paid once and the second event is logged.
+- Given a claim whose first payment failed and whose second payment is pending, when the first payment's `payment.failed` arrives late, then it is ignored and logged and the claim stays PaymentPending.

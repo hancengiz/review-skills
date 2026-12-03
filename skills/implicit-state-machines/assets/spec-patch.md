@@ -22,8 +22,11 @@
 **Closed world:** a (state, event) pair not listed above is refused with
 `<error, e.g. 409 illegal_transition>` and nothing changes.
 
-**External and background events:** an `<event>` for an entity that is not in
-`<expected state>` is ignored and logged.
+**External and background events:** each `<event>` carries `<event id>` and
+`<attempt or operation id>`. It is ignored and logged when its event id was
+already applied, when it names an attempt other than the current one, or when
+the entity is not in `<expected state>`. Mark this `(proposed, Q<n>)` when the
+document does not say the sender provides those ids.
 
 ### <Marker> (separate from the lifecycle above)
 
@@ -52,6 +55,8 @@ is allowed (proposed, Q<n>).
 
 - Given a <State> <entity>, when <actor> <event>, then <refused with error | new state>.
 - <one per ✗ cell and per resolved ? cell>
+- Given a <State> <entity> on its second <attempt>, when a late `<event>` from the first attempt arrives, then it is ignored and logged.
+- Given a <State> <entity>, when the same `<event>` arrives twice, then it is applied once and the repeat is logged.
 
 ### Open questions
 

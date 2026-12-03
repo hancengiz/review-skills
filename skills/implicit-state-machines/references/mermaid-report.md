@@ -1,9 +1,15 @@
 # Mermaid report
 
-Use when Archify is unavailable and the user declines to install it, or when
-`--mermaid` is given. Produce Markdown the repository already renders:
-`docs/reviews/<slug>/README.md` as the overview and one
-`<machine>.md` per machine, same five sections as the Archify pages.
+Use when Archify is unavailable and the user declines to install it, when no
+one can answer the install question, or when `--mermaid` is given. Write
+Markdown the repository already renders, in a scratch folder outside the
+repository (for example `~/review-work/<slug>/`): `README.md` as the overview
+and one `<machine>.md` per machine, with the six sections from `SKILL.md`.
+Copy the folder to `docs/reviews/<slug>/` only when asked to commit.
+
+The examples below use a background job table: `status` plus `locked_by`,
+`heartbeat_at` and `finished_at`. The review-skills repository has a full
+report for that lifecycle under `examples/implicit-state-machines/`.
 
 ## Before diagram
 
@@ -13,19 +19,19 @@ the writer on the transition.
 ```mermaid
 stateDiagram-v2
     direction LR
-    prepared --> start_dispatched : transition()
-    start_dispatched --> dialing : connect
-    dialing --> connected : hello
-    connected --> disconnected : close
-    connected --> routable : route
-    disconnected --> exited : recordRunnerProcessExit
-    start_dispatched --> outcome_unknown : sweep (SQL CASE)
-    start_dispatched --> ghost : no CHECK
-    state "“dialing” · same status ∧ pending_connection_id set" as dialing
-    state "“routable” · connected ∧ routable_at set" as routable
-    state "“exited” · failure_code = runner_process_exited" as exited
-    state "used_at ∧ no pending · filtered by attachable()" as ghost
-    note right of ghost : representable, never named
+    [*] --> queued : enqueue
+    queued --> claimed : claimNext()
+    claimed --> running : start()
+    running --> done : complete()
+    running --> failed : fail()
+    running --> stalled : heartbeats stop
+    stalled --> queued : sweep() CASE
+    failed --> requeued : retryJob()
+    state "queued · locked_by null" as queued
+    state "“claimed” · queued ∧ locked_by set" as claimed
+    state "“stalled” · running ∧ old heartbeat_at" as stalled
+    state "queued ∧ finished_at set" as requeued
+    note right of requeued : representable, never named
 ```
 
 ## After diagram
@@ -33,20 +39,16 @@ stateDiagram-v2
 ```mermaid
 stateDiagram-v2
     direction LR
-    [*] --> Prepared
-    Prepared --> StartDispatched : dispatch
-    StartDispatched --> Dialing : dial
-    Dialing --> Connected : hello
-    Connected --> Connected : routeAnnounced
-    Connected --> Disconnected : socketClosed
-    Disconnected --> Dialing : redial
-    StartDispatched --> OutcomeUnknown : deadlinePassed
-    OutcomeUnknown --> Failed : processExited
-    Connected --> Revoked : revoke
-    Disconnected --> Expired : expire
-    Failed --> [*]
-    Revoked --> [*]
-    Expired --> [*]
+    [*] --> Queued
+    Queued --> Claimed : claim
+    Claimed --> Running : start
+    Running --> Running : heartbeat
+    Running --> Done : complete
+    Running --> Failed : fail
+    Claimed --> Queued : leaseExpired
+    Running --> Queued : leaseExpired
+    Failed --> Queued : retry
+    Done --> [*]
 ```
 
 Keep each diagram under ~12 states; split a bigger machine into the main path
@@ -64,7 +66,13 @@ lower-payoff findings; a task list to decide.
 ## Code section
 
 Quote the real excerpt with its path and lines in the fence title
-(`` ```ts title="packages/.../runner-admission-store.ts:187-190" ``) and the
-proposed code in a fence titled `(proposed)`. Keep the state union, the event
-union and `apply()` complete enough to read; elide remaining rows with a
-comment.
+(`` ```ts title="src/jobs/worker.ts:16-21" ``) and the proposed code in a
+fence titled `(proposed)`. Keep the state union, the event union and `apply()`
+complete enough to read; elide remaining rows with a comment. In TypeScript,
+switch on `s.kind` and test `e.type` inside each case: a switch on a combined
+string such as `` `${s.kind}/${e.type}` `` does not narrow either union, so the
+sketch would not type-check.
+
+End with the migration in a `sql` fence titled `(proposed migration)`: the
+count of rows in forbidden combinations first, then the backfill, then the
+constraint.

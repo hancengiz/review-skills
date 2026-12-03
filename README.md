@@ -29,22 +29,29 @@ repository first.
 
 Planned: `code-review`, `architecture-review`. Contributions welcome; keep each
 skill self-contained under `skills/<name>/` with a `SKILL.md` under 200 lines
-and longer material in `references/`.
+and longer material in `references/`, and add a fixture with the findings it
+must produce under `evals/<name>/`.
 
 ## Rendering
 
 Reports render with [Archify](https://archify.si) (interactive standalone
 HTML) when it is installed. Without it, the skill asks once whether to install
 Archify or to fall back to Mermaid diagrams in Markdown; pass `--mermaid` to
-skip the question.
+skip the question. Runs with no one to ask use Mermaid.
 
 ## Example
 
-A run of `implicit-state-machines` on a TypeScript monorepo found six
-lifecycles, among them a connection admission stored as one status column
-crossed with eleven nullable columns, with "routable" recomputed in nine
-places. The page for it shows the column patterns as states, the proposed
-typed union, and the single `transition()` write path.
+[examples/implicit-state-machines](examples/implicit-state-machines/README.md)
+is a full Mermaid report for the job-queue fixture in
+[evals/implicit-state-machines](evals/implicit-state-machines/README.md): the
+column patterns as states, the proposed typed union and reducer, the files
+that change, and the migration that counts and closes the forbidden rows.
+[Its Archify sources](examples/implicit-state-machines/archify/README.md)
+render the same report as interactive HTML.
+
+On a real TypeScript monorepo the skill found six lifecycles, among them a
+connection lifecycle stored as one status column crossed with eleven nullable
+columns, with one derived predicate recomputed in nine places.
 
 ## License
 
